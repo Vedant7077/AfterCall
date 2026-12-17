@@ -6,6 +6,40 @@
 
 I chose Option 3 because the people on the call are already talking to each other. An assistant can help afterwards without interrupting them or asking either person to talk to a bot.
 
+## What happens after a call?
+
+<img src="docs/recording-settings.png" align="right" width="180" alt="AfterCall recording settings with cloud processing on and controls for monitoring and live sync">
+
+AfterCall is for people who agree to work over the phone and then have to remember which promise changed. A freelancer can open a task, see what the client actually said and replay the call before acting.
+
+| Conversation | Active deadline |
+| --- | --- |
+| “I'll send the Atlas report on Friday at 11 AM.” | Friday, 11 AM |
+| “Let's move the Atlas report to Tuesday at 4 PM.” | ~~Friday, 11 AM~~ → Tuesday, 4 PM |
+
+**Before trying it** · Use a compatible Android 10+ phone and a dialer that saves shared MP3s. Set up the [USB backend](#run-locally) or [your own cloud backend](#optional-independent-cloud-setup). Both paths use Gemini. This repository includes no credentials.
+
+<br clear="right">
+
+## How it works
+
+```mermaid
+flowchart TD
+    A[ODialer saves a shared MP3] --> B[Kotlin checks MediaStore]
+    B --> C{Processing mode}
+    C -->|USB| D[Local FastAPI server]
+    C -->|HTTPS| E[FastAPI on Vercel]
+    D --> F[Gemini extracts speech and commitments]
+    E --> F
+    F --> G[FastAPI validates notes and times]
+    G --> H[Android stores notes on the phone]
+    H --> I[Flutter matches open tasks and shows changes]
+```
+
+The [model prompt and output schema](server/main.py) cover Hindi, English and Hinglish. The [matching code](mobile/lib/commitments.dart) runs on the phone. A single matching open task can receive a new deadline. If more than one task could match, the app avoids silently replacing one. A speaker number is local to a recording, so the user confirms ownership.
+
+[Observed results and failure log](TESTING.md) · [Backend tests](server/test_main.py) · [Task matching checks](mobile/test/check.dart)
+
 ## Try the two-call scenario
 
 Use a test contact and a fictional project. Get everyone's permission for recording and cloud processing. Keep personal details out of the demonstration.
@@ -66,6 +100,10 @@ Select Settings → Cloud processing. The phone now uses HTTPS without USB forwa
 | server/test_main.py and mobile/test/check.dart | Offline checks for validation, authorization, time parsing and matching |
 
 The Android worker reads newly indexed MP3s in `Music/Recordings/Call Recordings/`. It skips pending files and saved call IDs. FastAPI sends the audio and timestamp to Gemini 3.1 Flash-Lite. The phone derives the timeline from saved notes. A reschedule replaces an earlier follow-up only when one open item matches the displayed contact and normalized topic. The original call remains visible.
+
+## Next experiment
+
+With one more week, I would add an approval step before a recording leaves the phone. I would test whether people prefer approving each upload or enabling automatic processing for a short session.
 
 ## Privacy and limits
 

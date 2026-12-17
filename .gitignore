@@ -25,3 +25,10 @@ build/
 local.properties
 GeneratedPluginRegistrant.java
 .flutter-plugins*
+host.json
+key.properties
+*.idsig
+*.m4a
+*.aac
+*.opus
+*.zip
